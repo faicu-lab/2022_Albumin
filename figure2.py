@@ -61,8 +61,40 @@ FLUID_BALANCE = [
 ]
 
 
-def _norm_sf(z):
-    return 0.5 * math.erfc(abs(z) / math.sqrt(2.0))
+def _betacf(a, b, x):
+    FPMIN = 1e-300; qab = a + b; qap = a + 1.0; qam = a - 1.0; c = 1.0; d = 1.0 - qab * x / qap
+    if abs(d) < FPMIN: d = FPMIN
+    d = 1.0 / d; h = d
+    for m in range(1, 200):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1.0 + aa * d
+        if abs(d) < FPMIN: d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN: c = FPMIN
+        d = 1.0 / d; h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1.0 + aa * d
+        if abs(d) < FPMIN: d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN: c = FPMIN
+        d = 1.0 / d; de = d * c; h *= de
+        if abs(de - 1.0) < 1e-12: break
+    return h
+
+
+def _betai(a, b, x):
+    if x <= 0: return 0.0
+    if x >= 1: return 1.0
+    lb = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
+    bt = math.exp(a * math.log(x) + b * math.log(1.0 - x) - lb)
+    return bt * _betacf(a, b, x) / a if x < (a + 1.0) / (a + b + 2.0) else 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _pval(z, k, method):
+    """Two-sided p-value for the pooled effect: t_(k-1) under HKSJ, else standard normal."""
+    if method == "HKSJ" and k > 2:
+        df = k - 1
+        return _betai(df / 2.0, 0.5, df / (df + z * z))
+    return math.erfc(abs(z) / math.sqrt(2.0))
 
 
 def _chi2_sf(x, df):
@@ -96,7 +128,7 @@ def _prep(studies):
         r["lo"] = r["md"] - 1.96*se; r["hi"] = r["md"] + 1.96*se
     Z = ci["pe"] / ci["se"]; df = ci["k"] - 1
     pooled = dict(md=ci["pe"], lo=ci["lo"], hi=ci["hi"], I2=ci["I2"], tau2=ci["tau2"],
-                  Q=ci["Q"], df=df, pQ=_chi2_sf(ci["Q"], df), Z=Z, p=_norm_sf(Z),
+                  Q=ci["Q"], df=df, pQ=_chi2_sf(ci["Q"], df), Z=Z, p=_pval(Z, ci["k"], ci["method"]),
                   method=ci["method"], k=ci["k"],
                   n1=sum(r["n1"] for r in rows), n2=sum(r["n2"] for r in rows))
     return rows, pooled

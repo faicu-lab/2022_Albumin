@@ -302,8 +302,7 @@ def subgroup_scheme_forest(schemes, title, fname, xlabel, xlim, OUT, note=None):
     ax.text(XMIN * 0.56, n + 0.7, "← albumin uses less", ha="right", fontsize=8.5, style="italic", color=STUD)
     ax.text(XMAX * 0.19, n + 0.7, "control uses less →", ha="left", fontsize=8.5, style="italic", color=DIA)
     ax.set_title(title, fontsize=11.5, fontweight="bold", loc="left")
-    if note:
-        ax.text(0.5, -0.085, note, transform=ax.transAxes, ha="center", fontsize=7.0, color="#666")
+    # explanatory note caption intentionally not drawn on the supplemental subgroup plots (MF 2026-06-26)
     for s in ["top", "right", "left"]:
         ax.spines[s].set_visible(False)
     plt.savefig(os.path.join(OUT, fname), dpi=145, bbox_inches="tight"); plt.close()
