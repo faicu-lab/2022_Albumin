@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+figures/
+# generated outputs
+*.png
+pooled_estimates.csv
